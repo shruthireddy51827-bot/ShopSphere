@@ -1,0 +1,261 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShopSphere - E-Commerce Management</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#f3f5fa;color:#263247}
+header{background:#172554;color:white;padding:20px 35px;display:flex;justify-content:space-between;align-items:center}
+header h2{font-size:25px}
+header span{color:#93c5fd}
+nav{background:white;padding:15px 30px;display:flex;gap:12px;flex-wrap:wrap;box-shadow:0 2px 8px #ddd}
+nav button{border:0;background:#eef2ff;color:#243b73;padding:11px 17px;border-radius:8px;cursor:pointer;font-weight:bold}
+nav button:hover{background:#2563eb;color:white}
+main{padding:28px;max-width:1200px;margin:auto}
+section{display:none}
+section.active{display:block}
+h1{margin-bottom:20px;color:#172554}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px;margin-bottom:25px}
+.card{background:white;padding:23px;border-radius:13px;box-shadow:0 3px 12px #e1e5ee}
+.card h3{color:#64748b;font-size:14px}
+.card p{font-size:28px;font-weight:bold;margin-top:12px;color:#2563eb}
+.panel{background:white;padding:22px;border-radius:13px;margin-bottom:20px;box-shadow:0 3px 12px #e1e5ee}
+input,select{padding:12px;border:1px solid #cbd5e1;border-radius:7px;margin:6px 5px 6px 0;max-width:100%}
+button.action{padding:11px 17px;border:0;border-radius:7px;background:#2563eb;color:white;cursor:pointer;margin:5px}
+button.danger{background:#dc2626}
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px}
+.product{background:white;padding:17px;border-radius:12px;box-shadow:0 3px 12px #e1e5ee}
+.product .emoji{font-size:65px;text-align:center;background:#eff6ff;border-radius:10px;padding:15px;margin-bottom:12px}
+.product h3{margin:8px 0}
+.price{color:#2563eb;font-weight:bold;font-size:20px;margin:8px 0}
+table{width:100%;border-collapse:collapse;margin-top:15px}
+th,td{padding:13px;text-align:left;border-bottom:1px solid #e2e8f0}
+th{background:#eff6ff}
+small{color:#64748b}
+@media(max-width:600px){main{padding:15px}header{padding:17px}table{font-size:12px}th,td{padding:8px}}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>🛍️ Shop<span>Sphere</span></h2>
+<div>Product & Order Management</div>
+</header>
+
+<nav>
+<button onclick="show('dashboard')">Dashboard</button>
+<button onclick="show('products')">Products</button>
+<button onclick="show('add')">Add Product</button>
+<button onclick="show('cart')">Shopping Cart 🛒</button>
+<button onclick="show('orders')">Orders</button>
+</nav>
+
+<main>
+
+<section id="dashboard" class="active">
+<h1>Dashboard</h1>
+<div class="cards">
+<div class="card"><h3>Total Products</h3><p id="totalProducts">0</p></div>
+<div class="card"><h3>Total Orders</h3><p id="totalOrders">0</p></div>
+<div class="card"><h3>Cart Items</h3><p id="totalCart">0</p></div>
+<div class="card"><h3>Total Sales</h3><p id="totalSales">₹0</p></div>
+</div>
+<div class="panel">
+<h2>Welcome to ShopSphere!</h2>
+<p style="margin-top:12px">Manage products, shopping carts and customer orders in one place.</p>
+</div>
+</section>
+
+<section id="products">
+<h1>Product Catalogue</h1>
+<div class="panel">
+<input id="search" placeholder="Search products..." oninput="displayProducts()">
+</div>
+<div class="products" id="productList"></div>
+</section>
+
+<section id="add">
+<h1>Add New Product</h1>
+<div class="panel">
+<input id="pname" placeholder="Product Name">
+<input id="pcategory" placeholder="Category">
+<input id="pprice" type="number" min="1" placeholder="Price">
+<input id="pstock" type="number" min="0" placeholder="Stock">
+<button class="action" onclick="addProduct()">Add Product</button>
+</div>
+</section>
+
+<section id="cart">
+<h1>Shopping Cart</h1>
+<div class="panel" id="cartList"></div>
+<button class="action" onclick="placeOrder()">Place Order</button>
+</section>
+
+<section id="orders">
+<h1>Order Management</h1>
+<div class="panel">
+<table>
+<thead><tr><th>Order ID</th><th>Items</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
+<tbody id="orderList"></tbody>
+</table>
+</div>
+</section>
+
+</main>
+
+<script>
+let products=[
+{id:1,name:"Wireless Headphones",category:"Electronics",price:1499,stock:15,emoji:"🎧"},
+{id:2,name:"Smart Watch",category:"Electronics",price:2499,stock:10,emoji:"⌚"},
+{id:3,name:"Running Shoes",category:"Fashion",price:1899,stock:20,emoji:"👟"},
+{id:4,name:"Backpack",category:"Accessories",price:999,stock:12,emoji:"🎒"},
+{id:5,name:"Camera",category:"Electronics",price:5999,stock:5,emoji:"📷"},
+{id:6,name:"Water Bottle",category:"Lifestyle",price:399,stock:30,emoji:"🧴"}
+];
+
+let cart=[];
+let orders=[];
+let nextId=7;
+let nextOrder=1001;
+
+function show(id){
+document.querySelectorAll("section").forEach(s=>s.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+update();
+}
+
+function displayProducts(){
+let q=document.getElementById("search").value.toLowerCase();
+let list=products.filter(p=>p.name.toLowerCase().includes(q)||p.category.toLowerCase().includes(q));
+document.getElementById("productList").innerHTML=list.map(p=>`
+<div class="product">
+<div class="emoji">${p.emoji||"📦"}</div>
+<h3>${p.name}</h3>
+<small>${p.category} | Stock: ${p.stock}</small>
+<div class="price">₹${p.price}</div>
+<button class="action" onclick="addCart(${p.id})" ${p.stock===0?"disabled":""}>Add to Cart</button>
+<button class="action danger" onclick="deleteProduct(${p.id})">Delete</button>
+</div>`).join("")||"<p>No products found.</p>";
+}
+
+function addProduct(){
+let name=document.getElementById("pname").value.trim();
+let category=document.getElementById("pcategory").value.trim();
+let price=Number(document.getElementById("pprice").value);
+let stock=Number(document.getElementById("pstock").value);
+if(!name||!category||price<=0||!Number.isInteger(stock)||stock<0){
+alert("Enter valid product details!");
+return;
+}
+products.push({id:nextId++,name,category,price,stock,emoji:"📦"});
+document.getElementById("pname").value="";
+document.getElementById("pcategory").value="";
+document.getElementById("pprice").value="";
+document.getElementById("pstock").value="";
+alert("Product added successfully!");
+show("products");
+}
+
+function deleteProduct(id){
+if(!confirm("Delete this product?"))return;
+products=products.filter(p=>p.id!==id);
+cart=cart.filter(c=>c.id!==id);
+update();
+}
+
+function addCart(id){
+let p=products.find(x=>x.id===id);
+let item=cart.find(x=>x.id===id);
+if(!p||p.stock<=0){alert("Product out of stock!");return}
+if(item&&item.qty>=p.stock){alert("Available stock limit reached!");return}
+if(item)item.qty++;
+else cart.push({id,qty:1});
+alert("Added to cart!");
+update();
+}
+
+function displayCart(){
+let box=document.getElementById("cartList");
+if(!cart.length){box.innerHTML="<p>Your cart is empty.</p>";return}
+let total=0;
+box.innerHTML=cart.map(c=>{
+let p=products.find(x=>x.id===c.id);
+if(!p)return "";
+total+=p.price*c.qty;
+return `<p style="margin:12px 0"><b>${p.name}</b> — ₹${p.price} × ${c.qty}
+<button class="action" onclick="changeQty(${p.id},-1)">−</button>
+<button class="action" onclick="changeQty(${p.id},1)">+</button>
+</p>`;
+}).join("")+`<h2>Total: ₹${total}</h2>`;
+}
+
+function changeQty(id,n){
+let c=cart.find(x=>x.id===id);
+let p=products.find(x=>x.id===id);
+if(!c||!p)return;
+if(n>0&&c.qty>=p.stock){alert("Stock limit reached!");return}
+c.qty+=n;
+if(c.qty<=0)cart=cart.filter(x=>x.id!==id);
+update();
+}
+
+function placeOrder(){
+if(!cart.length){alert("Your cart is empty!");return}
+for(let c of cart){
+let p=products.find(x=>x.id===c.id);
+if(!p||p.stock<c.qty){alert("Insufficient stock for "+(p?p.name:"a product"));return}
+}
+let total=0;
+let items=cart.map(c=>{
+let p=products.find(x=>x.id===c.id);
+p.stock-=c.qty;
+total+=p.price*c.qty;
+return p.name+" × "+c.qty;
+});
+orders.push({id:nextOrder++,items:items.join(", "),total,status:"Pending"});
+cart=[];
+alert("Order placed successfully!");
+show("orders");
+}
+
+function displayOrders(){
+document.getElementById("orderList").innerHTML=orders.map(o=>`
+<tr>
+<td>#${o.id}</td><td>${o.items}</td><td>₹${o.total}</td>
+<td><select onchange="changeStatus(${o.id},this.value)">
+${["Pending","Shipped","Delivered","Cancelled"].map(s=>`<option ${o.status===s?"selected":""}>${s}</option>`).join("")}
+</select></td>
+<td><button class="action danger" onclick="cancelOrder(${o.id})">Delete</button></td>
+</tr>`).join("")||'<tr><td colspan="5">No orders yet.</td></tr>';
+}
+
+function changeStatus(id,status){
+let o=orders.find(x=>x.id===id);
+if(o)o.status=status;
+}
+
+function cancelOrder(id){
+if(!confirm("Delete this order record?"))return;
+orders=orders.filter(o=>o.id!==id);
+update();
+}
+
+function update(){
+displayProducts();
+displayCart();
+displayOrders();
+document.getElementById("totalProducts").innerText=products.length;
+document.getElementById("totalOrders").innerText=orders.length;
+document.getElementById("totalCart").innerText=cart.reduce((s,c)=>s+c.qty,0);
+document.getElementById("totalSales").innerText="₹"+orders.filter(o=>o.status!=="Cancelled").reduce((s,o)=>s+o.total,0);
+}
+
+update();
+</script>
+</body>
+</html>
